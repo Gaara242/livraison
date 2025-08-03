@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Express Brazza - Livraison Rapide à Brazzaville</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Montserrat:wght@900&family=Open+Sans:wght@400;600&family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .bg-congo-pattern {
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><path d="M0,0 L100,0 L100,100 L0,100 Z" fill="none" stroke="%23E74C3C" stroke-width="2"/><path d="M20,20 L80,20 L80,80 L20,80 Z" fill="none" stroke="%23E74C3C" stroke-width="1"/><path d="M40,40 L60,40 L60,60 L40,60 Z" fill="none" stroke="%23E74C3C" stroke-width="0.5"/></svg>');
+            background-size: 200px;
+            opacity: 0.1;
+        }
+        .text-outline-red {
+            text-shadow: -1px -1px 0 #E74C3C, 1px -1px 0 #E74C3C, -1px 1px 0 #E74C3C, 1px 1px 0 #E74C3C;
+        }
+        .animate-pulse-slow {
+            animation: pulse 3s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        .map-container {
+            height: 400px;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400"><rect width="400" height="400" fill="%232C3E50"/><path d="M100,100 C150,50 250,50 300,100 C350,150 350,250 300,300 C250,350 150,350 100,300 C50,250 50,150 100,100 Z" fill="%231a222c"/><circle cx="150" cy="180" r="15" fill="%23E74C3C"/><circle cx="220" cy="220" r="10" fill="%23E74C3C"/><circle cx="250" cy="150" r="8" fill="%23E74C3C"/></svg>');
+            background-size: cover;
+            position: relative;
+        }
+        .delivery-marker {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            background-color: #E74C3C;
+            border-radius: 50% 50% 50% 0;
+            transform: rotate(-45deg);
+            left: 50%;
+            top: 50%;
+            margin: -10px 0 0 -10px;
+        }
+        .delivery-marker::after {
+            content: '';
+            width: 14px;
+            height: 14px;
+            margin: 3px 0 0 3px;
+            background-color: white;
+            border-radius: 50%;
+            position: absolute;
+        }
+        .dark-mode {
+            background-color: #1a202c;
+            color: #f7fafc;
+        }
+        .dark-mode .dark-mode-bg {
+            background-color: #2d3748;
+        }
+        .dark-mode .dark-mode-text {
+            color: #f7fafc;
+        }
+        .dark-mode .dark-mode-border {
+            border-color: #4a5568;
+        }
+    </style>
+</head>
+<body class="font-['Open_Sans'] bg-white text-gray-800 transition-colors duration-300">
+    <!-- Header -->
+    <header class="sticky top-0 z-50 bg-white shadow-md dark-mode-bg dark-mode">
+        <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+            <!-- Logo -->
+            <div class="flex items-center">
+                <div class="w-12 h-12 bg-red-600 rounded-full flex items-center justify-center mr-3">
+                    <i class="fas fa-motorcycle text-white text-2xl"></i>
+                </div>
+                <h1 class="text-2xl font-bold font-['Barlow_Condensed'] text-red-600 dark-mode-text">EXPRESS<span class="text-gray-800 dark-mode-text">BRAZZA</span></h1>
+            </div>
+            
+            <!-- Desktop Navigation -->
+            <nav class="hidden md:flex items-center space-x-8">
+                <a href="#home" class="font-medium hover:text-red-600 transition dark-mode-text">Accueil</a>
+                <a href="#services" class="font-medium hover:text-red-600 transition dark-mode-text">Services</a>
+                <a href="#pricing" class="font-medium hover:text-red-600 transition dark-mode-text">Tarifs</a>
+                <a href="#tracking" class="font-medium hover:text-red-600 transition dark-mode-text">Suivi</a>
+                <a href="#contact" class="font-medium hover:text-red-600 transition dark-mode-text">Contact</a>
+                <button id="darkModeToggle" class="ml-4 p-2 rounded-full hover:bg-gray-200 dark-mode-text dark-mode-border">
+                    <i class="fas fa-moon"></i>
+                </button>
+            </nav>
+            
+            <!-- Mobile Menu Button -->
+            <button id="mobileMenuButton" class="md:hidden text-gray-800 dark-mode-text">
+                <i class="fas fa-bars text-2xl"></i>
+            </button>
+        </div>
+        
+        <!-- Mobile Menu -->
+        <div id="mobileMenu" class="hidden md:hidden bg-white shadow-lg dark-mode-bg dark-mode">
+            <div class="container mx-auto px-4 py-2 flex flex-col">
+                <a href="#home" class="py-2 border-b border-gray-200 dark-mode-border dark-mode-text">Accueil</a>
+                <a href="#services" class="py-2 border-b border-gray-200 dark-mode-border dark-mode-text">Services</a>
+                <a href="#pricing" class="py-2 border-b border-gray-200 dark-mode-border dark-mode-text">Tarifs</a>
+                <a href="#tracking" class="py-2 border-b border-gray-200 dark-mode-border dark-mode-text">Suivi</a>
+                <a href="#contact" class="py-2 dark-mode-text">Contact</a>
+                <div class="py-2 flex justify-between items-center">
+                    <span class="dark-mode-text">Mode Nuit</span>
+                    <button id="mobileDarkModeToggle" class="p-2 rounded-full hover:bg-gray-200 dark-mode-border">
+                        <i class="fas fa-moon"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section id="home" class="relative bg-gray-100 dark-mode-bg">
+        <div class="absolute inset-0 bg-congo-pattern"></div>
+        <div class="container mx-auto px-4 py-20 md:py-32 relative z-10">
+            <div class="flex flex-col md:flex-row items-center">
+                <div class="md:w-1/2 mb-10 md:mb-0">
+                    <h2 class="text-4xl md:text-5xl font-bold font-['Montserrat'] mb-6 dark-mode-text">
+                        <span class="text-red-600">Livraison express</span> à Brazzaville,<br>
+                        <span class="text-outline-red text-white dark-mode-text">comme un souffle d'air rouge !</span>
+                    </h2>
+                    <p class="text-lg mb-8 dark-mode-text">Votre colis, notre priorité. On ne vous fait jamais attendre !</p>
+                    <div class="flex flex-col sm:flex-row space-y-4 sm:space-y-0 sm:space-x-4">
+                        <button class="bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-6 rounded-lg shadow-lg transform hover:scale-105 transition animate-pulse-slow">
+                            Commandez maintenant
+                        </button>
+                        <button class="border-2 border-red-600 text-red-600 hover:bg-red-600 hover:text-white font-bold py-3 px-6 rounded-lg transition dark-mode-text dark-mode-border">
+                            <i class="fas fa-phone-alt mr-2"></i> Appeler un livreur
+                        </button>
+                    </div>
+                </div>
+                <div class="md:w-1/2 flex justify-center">
+                    <div class="relative">
+                        <div class="w-full h-64 md:h-96 bg-gray-300 rounded-xl overflow-hidden shadow-xl">
+                            <img src="https://images.unsplash.com/photo-1566576912321-d58ddd7a6088?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1470&q=80" alt="Livreur à Brazzaville" class="w-full h-full object-cover">
+                        </div>
+                        <div class="absolute -bottom-5 left-1/2 transform -translate-x-1/2 bg-white p-4 rounded-lg shadow-lg w-4/5 dark-mode-bg">
+                            <h3 class="font-bold mb-2 dark-mode-text">Suivez votre colis</h3>
+                            <div class="flex">
+                                <input type="text" placeholder="Numéro de suivi" class="flex-grow px-4 py-2 border border-gray-300 rounded-l-lg focus:outline-none focus:ring-2 focus:ring-red-600 dark-mode-bg dark-mode-border dark-mode-text">
+                                <button class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-r-lg">
+                                    <i class="fas fa-search"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Services Section -->
+    <section id="services" class="py-16 bg-white dark-mode-bg">
+        <div class="container mx-auto px-4">
+            <div class="text-center mb-16">
+                <h2 class="text-3xl font-bold font-['Barlow_Condensed'] mb-4 dark-mode-text">NOS SERVICES</h2>
+                <div class="w-20 h-1 bg-red-600 mx-auto"></div>
+                <p class="mt-6 max-w-2xl mx-auto text-gray-600 dark-mode-text">Brazzaville bouge, nous aussi. Découvrez nos solutions de livraison adaptées à vos besoins.</p>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <!-- Service 1 -->
+                <div class="bg-gray-50 p-6 rounded-xl shadow-md hover:shadow-xl transition dark-mode-bg">
+                    <div class="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mb-4 mx-auto">
+                        <i class="fas fa-bolt text-red-600 text-2xl"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-center mb-3 dark-mode-text">Livraison <24h</h3>
+                    <p class="text-gray-600 text-center dark-mode-text">Brazzaville et Pointe-Noire desservies en moins de 24 heures. Rapidité garantie !</p>
+                </div>
+                
+                <!-- Service 2 -->
+                <div class="bg-gray-50 p-6 rounded-xl shadow-md hover:shadow-xl transition dark-mode-bg">
+                    <div class="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mb-4 mx-auto">
+                        <i class="fas fa-shopping-basket text-red-600 text-2xl"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-center mb-3 dark-mode-text">Courses & Colis Urgents</h3>
+                    <p class="text-gray-600 text-center dark-mode-text">Besoin d'un article rapidement ? Nos livreurs sont à votre service pour toutes vos courses.</p>
+                </div>
+                
+                <!-- Service 3 -->
+                <div class="bg-gray-50 p-6 rounded-xl shadow-md hover:shadow-xl transition dark-mode-bg">
+                    <div class="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mb-4 mx-auto">
+                        <i class="fas fa-hands-helping text-red-600 text-2xl"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-center mb-3 dark-mode-text">"Acheter pour moi"</h3>
+                    <p class="text-gray-600 text-center dark-mode-text">Nous faisons vos achats pour vous ! Dites-nous ce qu'il vous faut et nous nous en occupons.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Pricing Section -->
+    <section id="pricing" class="py-16 bg-gray-100 dark-mode-bg">
+        <div class="container mx-auto px-4">
+            <div class="text-center mb-16">
+                <h2 class="text-3xl font-bold font-['Barlow_Condensed'] mb-4 dark-mode-text">TARIFS TRANSPARENTS</h2>
+                <div class="w-20 h-1 bg-red-600 mx-auto"></div>
+                <p class="mt-6 max-w-2xl mx-auto text-gray-600 dark-mode-text">Des tarifs clairs et compétitifs pour tous vos besoins de livraison.</p>
+            </div>
+            
+            <div class="bg-white rounded-xl shadow-lg overflow-hidden dark-mode-bg">
+                <table class="w-full">
+                    <thead class="bg-red-600 text-white">
+                        <tr>
+                            <th class="py-4 px-6 text-left">Type de colis</th>
+                            <th class="py-4 px-6 text-left">Poids</th>
+                            <th class="py-4 px-6 text-left">Brazzaville intra-muros</th>
+                            <th class="py-4 px-6 text-left">Pointe-Noire</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200 dark-mode-border">
+                        <tr class="hover:bg-gray-50 dark-mode-bg">
+                            <td class="py-4 px-6 dark-mode-text">Petit colis</td>
+                            <td class="py-4 px-6 dark-mode-text">Jusqu'à 1kg</td>
+                            <td class="py-4 px-6 font-medium text-red-600">2 500 FCFA</td>
+                            <td class="py-4 px-6 font-medium text-red-600">5 000 FCFA</td>
+                        </tr>
+                        <tr class="hover:bg-gray-50 dark-mode-bg">
+                            <td class="py-4 px-6 dark-mode-text">Moyen colis</td>
+                            <td class="py-4 px-6 dark-mode-text">1-5kg</td>
+                            <td class="py-4 px-6 font-medium text-red-600">4 500 FCFA</td>
+                            <td class="py-4 px-6 font-medium text-red-600">8 500 FCFA</td>
+                        </tr>
+                        <tr class="hover:bg-gray-50 dark-mode-bg">
+                            <td class="py-4 px-6 dark-mode-text">Gros colis</td>
+                            <td class="py-4 px-6 dark-mode-text">5-10kg</td>
+                            <td class="py-4 px-6 font-medium text-red-600">7 500 FCFA</td>
+                            <td class="py-4 px-6 font-medium text-red-600">12 500 FCFA</td>
+                        </tr>
+                        <tr class="hover:bg-gray-50 dark-mode-bg">
+                            <td class="py-4 px-6 dark-mode-text">Très gros colis</td>
+                            <td class="py-4 px-6 dark-mode-text">10-20kg</td>
+                            <td class="py-4 px-6 font-medium text-red-600">12 000 FCFA</td>
+                            <td class="py-4 px-6 font-medium text-red-600">18 000 FCFA</td>
+                        </tr>
+                    </tbody>
+                </table>
+                
+                <div class="p-6 bg-gray-50 dark-mode-bg">
+                    <h3 class="text-xl font-bold mb-4 dark-mode-text">Calculateur de tarifs</h3>
+                    <form class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium mb-1 dark-mode-text">Type de service</label>
+                            <select class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-600 dark-mode-bg dark-mode-border dark-mode-text">
+                                <option>Livraison standard</option>
+                                <option>Course urgente</option>
+                                <option>Achat pour moi</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1 dark-mode-text">Poids (kg)</label>
+                            <input type="number" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-600 dark-mode-bg dark-mode-border dark-mode-text" placeholder="0.5">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1 dark-mode-text">Destination</label>
+                            <select class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-600 dark-mode-bg dark-mode-border dark-mode-text">
+                                <option>Brazzaville Centre</option>
+                                <option>Brazzaville Périphérie</option>
+                                <option>Pointe-Noire</option>
+                            </select>
+                        </div>
+                        <div class="flex items-end">
+                            <button class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-lg">
+                                Calculer
+                            </button>
+                        </div>
+                    </form>
+                    <div class="mt-4 p-4 bg-red-100 rounded-lg hidden" id="priceResult">
+                        <p class="font-bold text-red-800">Estimation: <span id="calculatedPrice">0</span> FCFA</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Local Commitment Section -->
+    <section class="py-16 bg-white dark-mode-bg">
+        <div class="container mx-auto px-4">
+            <div class="flex flex-col md:flex-row items-center">
+                <div class="md:w-1/2 mb-10 md:mb-0 md:pr-10">
+                    <h2 class="text-3xl font-bold font-['Barlow_Condensed'] mb-6 dark-mode-text">NOTRE ENGAGEMENT LOCAL</h2>
+                    <div class="w-20 h-1 bg-red-600 mb-6"></div>
+                    <p class="text-gray-600 mb-6 dark-mode-text">ExpressBrazza, c'est avant tout une histoire congolaise. Nous croyons en l'économie locale et en la jeunesse de notre pays.</p>
+                    
+                    <div class="space-y-6">
+                        <div class="flex">
+                            <div class="flex-shrink-0">
+                                <div class="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center">
+                                    <i class="fas fa-store text-red-600"></i>
+                                </div>
+                            </div>
+                            <div class="ml-4">
+                                <h3 class="text-lg font-bold dark-mode-text">Partenariats avec les commerçants</h3>
+                                <p class="text-gray-600 dark-mode-text">Nous travaillons main dans la main avec les commerces locaux pour faciliter leurs livraisons.</p>
+                            </div>
+                        </div>
+                        
+                        <div class="flex">
+                            <div class="flex-shrink-0">
+                                <div class="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center">
+                                    <i class="fas fa-users text-red-600"></i>
+                                </div>
+                            </div>
+                            <div class="ml-4">
+                                <h3 class="text-lg font-bold dark-mode-text">Emploi des jeunes</h3>
+                                <p class="text-gray-600 dark-mode-text">Nous formons et employons des jeunes livreurs congolais, contribuant ainsi au développement économique local.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="md:w-1/2">
+                    <div class="relative">
+                        <div class="w-full h-64 md:h-96 bg-gray-300 rounded-xl overflow-hidden shadow-lg">
+                            <img src="https://images.unsplash.com/photo-1582213782179-e0d53f98f2ba?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1470&q=80" alt="Marché local à Brazzaville" class="w-full h-full object-cover">
+                        </div>
+                        <div class="absolute -bottom-5 -right-5 bg-red-600 text-white p-4 rounded-lg shadow-xl w-3/4">
+                            <h3 class="font-bold mb-2">Livraisons responsables</h3>
+                            <p class="text-sm">Nous utilisons des véhicules adaptés à chaque besoin pour minimiser notre impact environnemental.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Testimonials Section -->
+    <section class="py-16 bg-gray-100 dark-mode-bg">
+        <div class="container mx-auto px-4">
+            <div class="text-center mb-16">
+                <h2 class="text-3xl font-bold font-['Barlow_Condensed'] mb-4 dark-mode-text">ILS NOUS ONT FAIT CONFIANCE</h2>
+                <div class="w-20 h-1 bg-red-600 mx-auto"></div>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <!-- Testimonial 1 -->
+                <div class="bg-white p-6 rounded-xl shadow-md dark-mode-bg">
+                    <div class="flex items-center mb-4">
+                        <div class="w-12 h-12 rounded-full overflow-hidden mr-4">
+                            <img src="https://randomuser.me/api/portraits/women/44.jpg" alt="Mariam" class="w-full h-full object-cover">
+                        </div>
+                        <div>
+                            <h4 class="font-bold dark-mode-text">Mariam K.</h4>
+                            <p class="text-gray-500 text-sm dark-mode-text">Bacongo</p>
+                        </div>
+                    </div>
+                    <p class="text-gray-600 italic dark-mode-text">"Livré en 2h, merci ! J'avais oublié des documents importants pour une réunion, ExpressBrazza les a apportés avant que la réunion ne commence. Service exceptionnel !"</p>
+                    <div class="mt-4 text-yellow-400">
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                    </div>
+                </div>
+                
+                <!-- Testimonial 2 -->
+                <div class="bg-white p-6 rounded-xl shadow-md dark-mode-bg">
+                    <div class="flex items-center mb-4">
+                        <div class="w-12 h-12 rounded-full overflow-hidden mr-4">
+                            <img src="https://randomuser.me/api/portraits/men/32.jpg" alt="Jean" class="w-full h-full object-cover">
+                        </div>
+                        <div>
+                            <h4 class="font-bold dark-mode-text">Jean T.</h4>
+                            <p class="text-gray-500 text-sm dark-mode-text">Poto-Poto</p>
+                        </div>
+                    </div>
+                    <p class="text-gray-600 italic dark-mode-text">"Je commande régulièrement des médicaments pour ma mère avec leur service 'Acheter pour moi'. Toujours rapide et les livreurs sont très attentionnés."</p>
+                    <div class="mt-4 text-yellow-400">
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star-half-alt"></i>
+                    </div>
+                </div>
+                
+                <!-- Testimonial 3 -->
+                <div class="bg-white p-6 rounded-xl shadow-md dark-mode-bg">
+                    <div class="flex items-center mb-4">
+                        <div class="w-12 h-12 rounded-full overflow-hidden mr-4">
+                            <img src="https://randomuser.me/api/portraits/women/68.jpg" alt="Sarah" class="w-full h-full object-cover">
+                        </div>
+                        <div>
+                            <h4 class="font-bold dark-mode-text">Sarah M.</h4>
+                            <p class="text-gray-500 text-sm dark-mode-text">Moungali</p>
+                        </div>
+                    </div>
+                    <p class="text-gray-600 italic dark-mode-text">"En tant que commerçante, ExpressBrazza a révolutionné mon activité. Mes clients reçoivent leurs commandes le jour même, ce qui a boosté mes ventes !"</p>
+                    <div class="mt-4 text-yellow-400">
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Coverage Map Section -->
+    <section id="tracking" class="py-16 bg-white dark-mode-bg">
+        <div class="container mx-auto px-4">
+            <div class="text-center mb-16">
+                <h2 class="text-3xl font-bold font-['Barlow_Condensed'] mb-4 dark-mode-text">NOTRE ZONE DE COUVERTURE</h2>
+                <div class="w-20 h-1 bg-red-600 mx-auto"></div>
+                <p class="mt-6 max-w-2xl mx-auto text-gray-600 dark-mode-text">Nous desservons tous les quartiers de Brazzaville et les principales zones de Pointe-Noire.</p>
+            </div>
+            
+            <div class="map-container rounded-xl shadow-lg mb-8">
+                <div class="delivery-marker"></div>
+            </div>
+            
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+                <div class="bg-gray-100 p-4 rounded-lg dark-mode-bg">
+                    <h3 class="font-bold text-red-600">Centre-Ville</h3>
+                    <p class="text-sm dark-mode-text">Poto-Poto, Bacongo, Moungali</p>
+                </div>
+                <div class="bg-gray-100 p-4 rounded-lg dark-mode-bg">
+                    <h3 class="font-bold text-red-600">Nord</h3>
+                    <p class="text-sm dark-mode-text">Talangaï, Mfilou, Ouenze</p>
+                </div>
+                <div class="bg-gray-100 p-4 rounded-lg dark-mode-bg">
+                    <h3 class="font-bold text-red-600">Sud</h3>
+                    <p class="text-sm dark-mode-text">Makelekele, Kinsoundi, Madibou</p>
+                </div>
+                <div class="bg-gray-100 p-4 rounded-lg dark-mode-bg">
+                    <h3 class="font-bold text-red-600">Pointe-Noire</h3>
+                    <p class="text-sm dark-mode-text">Centre-ville, Loandjili, Tié-Tié</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Real-time Tracking Section -->
+    <section class="py-16 bg-red-600 text-white">
+        <div class="container mx-auto px-4">
+            <div class="flex flex-col md:flex-row items-center">
+                <div class="md:w-1/2 mb-10 md:mb-0">
+                    <h2 class="text-3xl font-bold font-['Barlow_Condensed'] mb-6">SUIVI EN TEMPS RÉEL</h2>
+                    <p class="mb-6">Savoir où est votre colis en temps réel, comme si vous y étiez !</p>
+                    <div class="flex items-center mb-4">
+                        <div class="w-10 h-10 bg-white text-red-600 rounded-full flex items-center justify-center mr-4">
+                            <i class="fas fa-map-marker-alt"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold">Localisation GPS</h3>
+                            <p class="text-sm opacity-80">Voir votre livreur se déplacer sur la carte</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center mb-4">
+                        <div class="w-10 h-10 bg-white text-red-600 rounded-full flex items-center justify-center mr-4">
+                            <i class="fas fa-bell"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold">Notifications</h3>
+                            <p class="text-sm opacity-80">Alertes à chaque étape de la livraison</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center">
+                        <div class="w-10 h-10 bg-white text-red-600 rounded-full flex items-center justify-center mr-4">
+                            <i class="fas fa-comment-alt"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold">Chat en direct</h3>
+                            <p class="text-sm opacity-80">Communiquez directement avec votre livreur</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="md:w-1/2">
+                    <div class="bg-white rounded-xl shadow-xl overflow-hidden">
+                        <div class="p-4 bg-gray-800 flex items-center">
+                            <div class="w-3 h-3 rounded-full bg-red-400 mr-2"></div>
+                            <div class="w-3 h-3 rounded-full bg-yellow-400 mr-2"></div>
+                            <div class="w-3 h-3 rounded-full bg-green-400 mr-2"></div>
+                            <div class="flex-grow text-center text-white text-sm font-medium">expressbrazza.com/tracking</div>
+                        </div>
+                        <div class="p-4">
+                            <div class="bg-gray-100 rounded-lg p-4 mb-4">
+                                <div class="flex items-center mb-2">
+                                    <div class="w-8 h-8 bg-red-600 rounded-full flex items-center justify-center text-white mr-3">
+                                        <i class="fas fa-motorcycle"></i>
+                                    </div>
+                                    <div>
+                                        <h4 class="font-bold">Colis #EB-28475</h4>
+                                        <p class="text-xs text-gray-500">En cours de livraison</p>
+                                    </div>
+                                </div>
+                                <div class="ml-11 pl-4 border-l-2 border-red-600">
+                                    <div class="mb-4">
+                                        <div class="flex justify-between text-sm mb-1">
+                                            <span class="font-medium">Brazzaville Centre</span>
+                                            <span class="text-gray-500">10:15</span>
+                                        </div>
+                                        <div class="h-2 bg-gray-300 rounded-full overflow-hidden">
+                                            <div class="h-full bg-red-600 rounded-full w-full"></div>
+                                        </div>
+                                    </div>
+                                    <div class="mb-4">
+                                        <div class="flex justify-between text-sm mb-1">
+                                            <span class="font-medium">Moungali</span>
+                                            <span class="text-gray-500">10:45</span>
+                                        </div>
+                                        <div class="h-2 bg-gray-300 rounded-full overflow-hidden">
+                                            <div class="h-full bg-red-600 rounded-full w-3/4"></div>
+                                        </div>
+                                    </div>
+                                    <div class="mb-2">
+                                        <div class="flex justify-between text-sm mb-1">
+                                            <span>Destination</span>
+                                            <span class="text-gray-500">11:15 (estimé)</span>
+                                        </div>
+                                        <div class="h-2 bg-gray-300 rounded-full overflow-hidden">
+                                            <div class="h-full bg-gray-400 rounded-full w-1/4"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="bg-gray-800 rounded-lg p-4 text-white">
+                                <div class="flex items-center mb-3">
+                                    <div class="w-10 h-10 bg-red-600 rounded-full flex items-center justify-center mr-3">
+                                        <i class="fas fa-user"></i>
+                                    </div>
+                                    <div>
+                                        <h4 class="font-bold">Livreur: Marc</h4>
+                                        <p class="text-xs opacity-80">À 15 minutes de chez vous</p>
+                                    </div>
+                                </div>
+                                <div class="flex">
+                                    <input type="text" placeholder="Envoyer un message..." class="flex-grow px-4 py-2 rounded-l-lg bg-gray-700 text-white focus:outline-none">
+                                    <button class="bg-red-600 hover:bg-red-700 px-4 py-2 rounded-r-lg">
+                                        <i class="fas fa-paper-plane"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Chatbot Section -->
+    <div id="chatbotContainer" class="fixed bottom-6 right-6 z-50">
+        <div id="chatbotButton" class="w-16 h-16 bg-red-600 rounded-full shadow-xl flex items-center justify-center text-white cursor-pointer hover:bg-red-700 transition">
+            <i class="fas fa-robot text-2xl"></i>
+        </div>
+        
+        <div id="chatbotWindow" class="hidden absolute bottom-20 right-0 w-80 bg-white rounded-t-xl rounded-bl-xl shadow-xl overflow-hidden dark-mode-bg">
+            <div class="bg-red-600 text-white p-3 flex justify-between items-center">
+                <h3 class="font-bold">Assistant ExpressBrazza</h3>
+                <button id="closeChatbot" class="text-white hover:text-gray-200">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="p-4 h-64 overflow-y-auto dark-mode-text" id="chatbotMessages">
+                <div class="mb-4">
+                    <div class="bg-gray-100 rounded-lg p-3 inline-block dark-mode-bg">
+                        <p>Bonjour ! Je suis l'assistant ExpressBrazza. Comment puis-je vous aider aujourd'hui ?</p>
+                    </div>
+                </div>
+            </div>
+            <div class="p-3 border-t border-gray-200 dark-mode-border">
+                <div class="flex">
+                    <input type="text" id="chatbotInput" placeholder="Posez votre question..." class="flex-grow px-4 py-2 border border-gray-300 rounded-l-lg focus:outline-none focus:ring-2 focus:ring-red-600 dark-mode-bg dark-mode-border dark-mode-text">
+                    <button id="sendChatbotMessage" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-r-lg">
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Call to Action Section -->
+    <section class="py-16 bg-gray-800 text-white">
+        <div class="container mx-auto px-4 text-center">
+            <h2 class="text-3xl font-bold font-['Barlow_Condensed'] mb-6">PRÊT À EXPÉDIER ?</h2>
+            <p class="mb-8 max-w-2xl mx-auto">Commandez maintenant et bénéficiez de notre service de livraison rapide et fiable.</p>
+            <div class="flex flex-col sm:flex-row justify-center space-y-4 sm:space-y-0 sm:space-x-4">
+                <button class="bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-8 rounded-lg shadow-lg transform hover:scale-105 transition">
+                    <i class="fas fa-bolt mr-2"></i> Commander maintenant
+                </button>
+                <button class="bg-white hover:bg-gray-100 text-gray-800 font-bold py-3 px-8 rounded-lg shadow-lg transition">
+                    <i class="fas fa-phone-alt mr-2"></i> +242 06 123 4567
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Contact Section -->
+    <section id="contact" class="py-16 bg-white dark-mode-bg">
+        <div class="container mx-auto px-4">
+            <div class="flex flex-col md:flex-row">
+                <div class="md:w-1/2 mb-10 md:mb-0 md:pr-10">
+                    <h2 class="text-3xl font-bold font-['Barlow_Condensed'] mb-6 dark-mode-text">CONTACTEZ-NOUS</h2>
+                    <div class="w-20 h-1 bg-red-600 mb-6"></div>
+                    <p class="text-gray-600 mb-8 dark-mode-text">Une question ? Un besoin spécifique ? Notre équipe est à votre écoute 24h/24 et 7j/7.</p>
+                    
+                    <div class="space-y-6">
+                        <div class="flex items-start">
+                            <div class="flex-shrink-0">
+                                <div class="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center text-red-600">
+                                    <i class="fas fa-map-marker-alt"></i>
+                                </div>
+                            </div>
+                            <div class="ml-4">
+                                <h3 class="text-lg font-bold dark-mode-text">Adresse</h3>
+                                <p class="text-gray-600 dark-mode-text">123 Avenue de la Paix, Brazzaville, République du Congo</p>
+                            </div>
+                        </div>
+                        
+                        <div class="flex items-start">
+                            <div class="flex-shrink-0">
+                                <div class="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center text-red-600">
+                                    <i class="fas fa-phone-alt"></i>
+                                </div>
+                            </div>
+                            <div class="ml-4">
+                                <h3 class="text-lg font-bold dark-mode-text">Téléphone</h3>
+                                <p class="text-gray-600 dark-mode-text">+242 06 123 4567 (24h/24)</p>
+                            </div>
+                        </div>
+                        
+                        <div class="flex items-start">
+                            <div class="flex-shrink-0">
+                                <div class="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center text-red-600">
+                                    <i class="fab fa-whatsapp"></i>
+                                </div>
+                            </div>
+                            <div class="ml-4">
+                                <h3 class="text-lg font-bold dark-mode-text">WhatsApp</h3>
+                                <p class="text-gray-600 dark-mode-text">+242 06 765 4321 (Support instantané)</p>
+                            </div>
+                        </div>
+                        
+                        <div class="flex items-start">
+                            <div class="flex-shrink-0">
+                                <div class="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center text-red-600">
+                                    <i class="fas fa-envelope"></i>
+                                </div>
+                            </div>
+                            <div class="ml-4">
+                                <h3 class="text-lg font-bold dark-mode-text">Email</h3>
+                                <p class="text-gray-600 dark-mode-text">contact@expressbrazza.cg</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="md:w-1/2">
+                    <div class="bg-gray-100 p-8 rounded-xl shadow-md dark-mode-bg">
+                        <h3 class="text-xl font-bold mb-6 dark-mode-text">Envoyez-nous un message</h3>
+                        <form>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                                <div>
+                                    <label class="block text-sm font-medium mb-1 dark-mode-text">Nom</label>
+                                    <input type="text" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-600 dark-mode-bg dark-mode-border dark-mode-text">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium mb-1 dark-mode-text">Email</label>
+                                    <input type="email" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-600 dark-mode-bg dark-mode-border dark-mode-text">
+                                </div>
+                            </div>
+                            <div class="mb-4">
+                                <label class="block text-sm font-medium mb-1 dark-mode-text">Sujet</label>
+                                <input type="text" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-600 dark-mode-bg dark-mode-border dark-mode-text">
+                            </div>
+                            <div class="mb-6">
+                                <label class="block text-sm font-medium mb-1 dark-mode-text">Message</label>
+                                <textarea rows="4" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-600 dark-mode-bg dark-mode-border dark-mode-text"></textarea>
+                            </div>
+                            <button type="submit" class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-4 rounded-lg shadow">
+                                Envoyer le message
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-gray-900 text-white pt-16 pb-8">
+        <div class="container mx-auto px-4">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8 mb-12">
+                <div>
+                    <div class="flex items-center mb-6">
+                        <div class="w-10 h-10 bg-red-600 rounded-full flex items-center justify-center mr-3">
+                            <i class="fas fa-motorcycle"></i>
+                        </div>
+                        <h3 class="text-xl font-bold font-['Barlow_Condensed']">EXPRESS<span>BRAZZA</span></h3>
+                    </div>
+                    <p class="mb-4 text-gray-400">Votre colis, notre priorité. On ne vous fait jamais attendre !</p>
+                    <div class="flex space-x-4">
+                        <a href="#" class="w-10 h-10 bg-gray-800 hover:bg-red-600 rounded-full flex items-center justify-center transition">
+                            <i class="fab fa-facebook-f"></i>
+                        </a>
+                        <a href="#" class="w-10 h-10 bg-gray-800 hover:bg-red-600 rounded-full flex items-center justify-center transition">
+                            <i class="fab fa-instagram"></i>
+                        </a>
+                        <a href="#" class="w-10 h-10 bg-gray-800 hover:bg-red-600 rounded-full flex items-center justify-center transition">
+                            <i class="fab fa-twitter"></i>
+                        </a>
+                        <a href="#" class="w-10 h-10 bg-gray-800 hover:bg-red-600 rounded-full flex items-center justify-center transition">
+                            <i class="fab fa-linkedin-in"></i>
+                        </a>
+                    </div>
+                </div>
+                
+                <div>
+                    <h3 class="text-lg font-bold mb-4">LIENS RAPIDES</h3>
+                    <ul class="space-y-2">
+                        <li><a href="#home" class="text-gray-400 hover:text-red-500 transition">Accueil</a></li>
+                        <li><a href="#services" class="text-gray-400 hover:text-red-500 transition">Nos Services</a></li>
+                        <li><a href="#pricing" class="text-gray-400 hover:text-red-500 transition">Tarifs</a></li>
+                        <li><a href="#tracking" class="text-gray-400 hover:text-red-500 transition">Suivi de Colis</a></li>
+                        <li><a href="#contact" class="text-gray-400 hover:text-red-500 transition">Contact</a></li>
+                    </ul>
+                </div>
+                
+                <div>
+                    <h3 class="text-lg font-bold mb-4">SERVICES</h3>
+                    <ul class="space-y-2">
+                        <li><a href="#" class="text-gray-400 hover:text-red-500 transition">Livraison Express</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-red-500 transition">Courses Urgentes</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-red-500 transition">Acheter pour moi</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-red-500 transition">Livraison Entreprises</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-red-500 transition">Service 24h/24</a></li>
+                    </ul>
+                </div>
+                
+                <div>
+                    <h3 class="text-lg font-bold mb-4">NEWSLETTER</h3>
+                    <p class="text-gray-400 mb-4">Abonnez-vous pour recevoir nos offres exclusives.</p>
+                    <form class="flex">
+                        <input type="email" placeholder="Votre email" class="flex-grow px-4 py-2 bg-gray-800 text-white rounded-l-lg focus:outline-none focus:ring-2 focus:ring-red-600">
+                        <button class="bg-red-600 hover:bg-red-700 px-4 py-2 rounded-r-lg">
+                            <i class="fas fa-paper-plane"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+            
+            <div class="border-t border-gray-800 pt-8 flex flex-col md:flex-row justify-between items-center">
+                <p class="text-gray-400 mb-4 md:mb-0">© 2023 ExpressBrazza. Tous droits réservés.</p>
+                <div class="flex space-x-6">
+                    <a href="#" class="text-gray-400 hover:text-red-500 transition">Conditions d'utilisation</a>
+                    <a href="#" class="text-gray-400 hover:text-red-500 transition">Politique de confidentialité</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Fixed Mobile Button -->
+    <div class="fixed bottom-6 left-6 z-50 md:hidden">
+        <button class="w-16 h-16 bg-red-600 rounded-full shadow-xl flex items-center justify-center text-white hover:bg-red-700 transition animate-bounce">
+            <i class="fas fa-phone-alt text-xl"></i>
+        </button>
+    </div>
+
+    <script>
+        // Mobile Menu Toggle
+        const mobileMenuButton = document.getElementById('mobileMenuButton');
+        const mobileMenu = document.getElementById('mobileMenu');
+        
+        mobileMenuButton.addEventListener('click', () => {
+            mobileMenu.classList.toggle('hidden');
+        });
+        
+        // Dark Mode Toggle
+        const darkModeToggle = document.getElementById('darkModeToggle');
+        const mobileDarkModeToggle = document.getElementById('mobileDarkModeToggle');
+        const body = document.body;
+        
+        function toggleDarkMode() {
+            body.classList.toggle('dark-mode');
+            localStorage.setItem('darkMode', body.classList.contains('dark-mode'));
+            
+            // Update icon
+            const icon = darkModeToggle.querySelector('i');
+            if (body.classList.contains('dark-mode')) {
+                icon.classList.remove('fa-moon');
+                icon.classList.add('fa-sun');
+            } else {
+                icon.classList.remove('fa-sun');
+                icon.classList.add('fa-moon');
+            }
+        }
+        
+        darkModeToggle.addEventListener('click', toggleDarkMode);
+        mobileDarkModeToggle.addEventListener('click', toggleDarkMode);
+        
+        // Check for saved dark mode preference
+        if (localStorage.getItem('darkMode') === 'true') {
+            body.classList.add('dark-mode');
+            darkModeToggle.querySelector('i').classList.remove('fa-moon');
+            darkModeToggle.querySelector('i').classList.add('fa-sun');
+        }
+        
+        // Chatbot Toggle
+        const chatbotButton = document.getElementById('chatbotButton');
+        const chatbotWindow = document.getElementById('chatbotWindow');
+        const closeChatbot = document.getElementById('closeChatbot');
+        
+        chatbotButton.addEventListener('click', () => {
+            chatbotWindow.classList.toggle('hidden');
+        });
+        
+        closeChatbot.addEventListener('click', () => {
+            chatbotWindow.classList.add('hidden');
+        });
+        
+        // Chatbot Interaction
+        const chatbotMessages = document.getElementById('chatbotMessages');
+        const chatbotInput = document.getElementById('chatbotInput');
+        const sendChatbotMessage = document.getElementById('sendChatbotMessage');
+        
+        function addBotMessage(message) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'mb-4';
+            messageDiv.innerHTML = `
+                <div class="bg-gray-100 rounded-lg p-3 inline-block dark-mode-bg">
+                    <p>${message}</p>
+                </div>
+            `;
+            chatbotMessages.appendChild(messageDiv);
+            chatbotMessages.scrollTop = chatbotMessages.scrollHeight;
+        }
+        
+        function addUserMessage(message) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'mb-4 text-right';
+            messageDiv.innerHTML = `
+                <div class="bg-red-600 text-white rounded-lg p-3 inline-block">
+                    <p>${message}</p>
+                </div>
+            `;
+            chatbotMessages.appendChild(messageDiv);
+            chatbotMessages.scrollTop = chatbotMessages.scrollHeight;
+        }
+        
+        sendChatbotMessage.addEventListener('click', () => {
+            const message = chatbotInput.value.trim();
+            if (message) {
+                addUserMessage(message);
+                chatbotInput.value = '';
+                
+                // Bot response
+                setTimeout(() => {
+                    const responses = [
+                        "Je peux vous aider à suivre votre colis. Quel est votre numéro de suivi ?",
+                        "Pour toute question sur nos services, n'hésitez pas à nous appeler au +242 06 123 4567.",
+                        "Nos livreurs sont disponibles 24h/24 pour répondre à vos besoins urgents.",
+                        "Vous pouvez consulter nos tarifs dans la section dédiée sur notre site.",
+                        "Merci pour votre message. Un conseiller vous répondra rapidement."
+                    ];
+                    const randomResponse = responses[Math.floor(Math.random() * responses.length)];
+                    addBotMessage(randomResponse);
+                }, 1000);
+            }
+        });
+        
+        chatbotInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                sendChatbotMessage.click();
+            }
+        });
+        
+        // Price Calculator (simplified)
+        document.querySelector('#pricing button').addEventListener('click', function() {
+            const priceResult = document.getElementById('priceResult');
+            const calculatedPrice = document.getElementById('calculatedPrice');
+            
+            // Simple calculation for demo
+            const serviceType = document.querySelector('#pricing select').value;
+            const weight = parseFloat(document.querySelector('#pricing input[type="number"]').value) || 1;
+            const destination = document.querySelectorAll('#pricing select')[1].value;
+            
+            let price = 0;
+            
+            if (destination.includes('Brazzaville')) {
+                if (weight <= 1) price = 2500;
+                else if (weight <= 5) price = 4500;
+                else if (weight <= 10) price = 7500;
+                else price = 12000;
+            } else {
+                if (weight <= 1) price = 5000;
+                else if (weight <= 5) price = 8500;
+                else if (weight <= 10) price = 12500;
+                else price = 18000;
+            }
+            
+            if (serviceType.includes('urgente')) price *= 1.5;
+            if (serviceType.includes('Achat')) price += 3000;
+            
+            calculatedPrice.textContent = price.toLocaleString();
+            priceResult.classList.remove('hidden');
+        });
+        
+        // Smooth scrolling for anchor links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                
+                const targetId = this.getAttribute('href');
+                if (targetId === '#') return;
+                
+                const targetElement = document.querySelector(targetId);
+                if (targetElement) {
+                    targetElement.scrollIntoView({
+                        behavior: 'smooth'
+                    });
+                    
+                    // Close mobile menu if open
+                    if (!mobileMenu.classList.contains('hidden')) {
+                        mobileMenu.classList.add('hidden');
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>
